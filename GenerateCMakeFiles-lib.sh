@@ -1647,6 +1647,11 @@ if ( "\${FlagDefs}" MATCHES "flagDEBUG(;|$)" )
       add_definitions ( -DflagDEBUG )
   endif()
 
+  # Full debug info by default (as the debug mode of TheIDE), unless DEBUG_MINIMAL or DEBUG_FULL is set
+  if ( NOT "\${FlagDefs}" MATCHES "flagDEBUG_MINIMAL(;|$)" AND NOT "\${FlagDefs}" MATCHES "flagDEBUG_FULL(;|$)" )
+      add_definitions ( -DflagDEBUG_FULL )
+  endif()
+
   if ( MSVC )
       if ( "\${FlagDefs}" MATCHES "flagMSC(8|9|10|11|12|14|15|16|17|19)" OR "\${FlagDefs}" MATCHES "flagMSC(8|9|10|11|12|14|15|16|17|19)X64" )
           set ( CMAKE_EXE_LINKER_FLAGS "\${CMAKE_EXE_LINKER_FLAGS} -debug -OPT:NOREF" )
@@ -1683,9 +1688,14 @@ message ( STATUS "Build type: " \${CMAKE_BUILD_TYPE} )
 if ( REMOVE_UNUSED_CODE AND ( CMAKE_COMPILER_IS_GNUCC OR CMAKE_COMPILER_IS_CLANG ) )
   message ( STATUS "Build with remove unused code: TRUE" )
   set ( EXTRA_GCC_FLAGS "\${EXTRA_GCC_FLAGS} -ffunction-sections -fdata-sections" )
-  set ( CMAKE_EXE_LINKER_FLAGS "\${CMAKE_EXE_LINKER_FLAGS} -Wl,-s,--gc-sections" )
+  set ( CMAKE_EXE_LINKER_FLAGS "\${CMAKE_EXE_LINKER_FLAGS} -Wl,--gc-sections" )
 else()
   message ( STATUS "Build with remove unused code: FALSE" )
+endif()
+
+# Strip the symbols with the removed unused code only from a release binary (a debug binary keeps them for the debugger)
+if ( REMOVE_UNUSED_CODE AND CMAKE_BUILD_TYPE STREQUAL RELEASE AND ( CMAKE_COMPILER_IS_GNUCC OR CMAKE_COMPILER_IS_CLANG ) )
+  set ( CMAKE_EXE_LINKER_FLAGS "\${CMAKE_EXE_LINKER_FLAGS} -Wl,-s" )
 endif()
 
 if ( CMAKE_VERBOSE_OVERWRITE EQUAL 0 OR CMAKE_VERBOSE_OVERWRITE EQUAL 1 )
