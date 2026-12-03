@@ -1276,8 +1276,11 @@ generate_package_file()
             fi
         done
 
-        tar -c -j -f "${package_src_name_archive}" -T "${package_src_name_archive_list}"
-        rm "${package_src_name_archive_list}"
+        # a package and its sub-package (Core and Core/SSL) list the same files twice; tar stores
+        # a duplicate as a hard link to itself, which some tar implementations refuse to extract
+        awk '!seen[$0]++' "${package_src_name_archive_list}" > "${package_src_name_archive_list}.uniq"
+        tar -c -j -f "${package_src_name_archive}" -T "${package_src_name_archive_list}.uniq"
+        rm "${package_src_name_archive_list}" "${package_src_name_archive_list}.uniq"
 
         echo "... DONE"
     fi
